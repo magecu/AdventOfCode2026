@@ -1,0 +1,18 @@
+{
+  "profiles": {
+    "Latest day (auto)": {
+      "commandName": "Project"
+    },
+    "Pick day/part (edit env vars)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "AOC_DAY": "1",
+        "AOC_PART": "1"
+      }
+    },
+    "Interactive": {
+      "commandName": "Project",
+      "commandLineArgs": "--interactive"
+    }
+  }
+}
