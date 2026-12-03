@@ -2,6 +2,11 @@ namespace AdventOfCode2026.Days;
 
 public class Day03 : IDay
 {
+    private readonly record struct GridPosition(int Row, int Column)
+    {
+        public bool IsTree(string[] lines) => lines[Row][Column] == Tree;
+    }
+
     const char Tree = '#';
     public string Part1(string input) {
         string[] lines = input.Lines();
@@ -10,7 +15,7 @@ public class Day03 : IDay
         {
             for (int column = 0; column < lines[row].Length-1; column++)
             {
-                if (lines[row][column] == Tree)
+                if (new GridPosition(row, column).IsTree(lines))
                 {
                     squares+= GetSquares(lines, row, column);
                 }
@@ -22,7 +27,7 @@ public class Day03 : IDay
     public static long GetSquares(string[] lines, int row, int column)
     {
         
-        if (lines[row][column]!=Tree)
+        if (!new GridPosition(row, column).IsTree(lines))
         {
             return 0;
         }
@@ -30,7 +35,13 @@ public class Day03 : IDay
         int maxdist = lines.Length - Math.Max(row, column);
         for (int i = 1; i < maxdist; i++)
         {
-            if(lines[row][column+i] == Tree && lines[row+i][column] == Tree && lines[row+i][column+i] == Tree)
+            GridPosition topRightCorner = new(row, column + i);
+            GridPosition bottomLeftCorner = new(row + i, column);
+            GridPosition bottomRightCorner = new(row + i, column + i);
+
+            if (   topRightCorner.IsTree(lines)
+                && bottomLeftCorner.IsTree(lines)
+                && bottomRightCorner.IsTree(lines))
             {
                 squares++;
             }
@@ -46,7 +57,7 @@ public class Day03 : IDay
         {
             for (int column = 0; column < lines[row].Length - 1; column++)
             {
-                if (lines[row][column] == Tree)
+                if (new GridPosition(row, column).IsTree(lines))
                 {
                     squares += GetRotatedSquares(lines, row, column);
                 }
@@ -57,31 +68,34 @@ public class Day03 : IDay
 
     public static long GetRotatedSquares(string[] lines, int row, int column)
     {
-
-        if (lines[row][column] != Tree)
+        if (!new GridPosition(row, column).IsTree(lines))
         {
             return 0;
         }
+
         int squares = 0;
-        int maxXmove = Math.Min(lines[0].Length - column - 1, lines.Length - row - 1);
-        int ymove = 0;
-        int xmove = 1;
-        while (xmove <= maxXmove && ymove + xmove < lines.Length - row && ymove <= column)
+        int rowsBelow = lines.Length - row - 1;
+        int columnsRight = lines[0].Length - column - 1;
+        int maxVerticalStep = Math.Min(column, rowsBelow - 1);
+
+        for (int verticalStep = 0; verticalStep <= maxVerticalStep; verticalStep++)
         {
-            if (   lines[row + ymove][column + xmove] == Tree
-                && lines[row + ymove+xmove][column + xmove-ymove] == Tree
-                && lines[row + xmove][column - ymove] == Tree)
+            int maxHorizontalStep = Math.Min(columnsRight, rowsBelow - verticalStep);
+            for (int horizontalStep = 1; horizontalStep <= maxHorizontalStep; horizontalStep++)
             {
-                squares++;
-            }
-            xmove++;
-            if (xmove > maxXmove || ymove + xmove >= lines.Length - row)
-            {
-                xmove = 1;
-                ymove++;
+                GridPosition rightCorner = new(row + verticalStep, column + horizontalStep);
+                GridPosition bottomCorner = new(row + verticalStep + horizontalStep, column + horizontalStep - verticalStep);
+                GridPosition leftCorner = new(row + horizontalStep, column - verticalStep);
+
+                if (rightCorner.IsTree(lines)
+                    && bottomCorner.IsTree(lines)
+                    && leftCorner.IsTree(lines))
+                {
+                    squares++;
+                }
             }
         }
-        
+
         return squares;
     }
 }

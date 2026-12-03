@@ -39,6 +39,7 @@ public class Day02Tests : DayTestBase<Day02>
 
     [Theory]
     [InlineData("rybryb", "32")]
+    [InlineData("ybyb", "20")]
     [InlineData("vrvbvg", "33")]
     [InlineData("groovyyoyo", "55")]
     [InlineData("roygbvroygbvroygbv", "103")]
