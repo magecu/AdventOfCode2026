@@ -28,3 +28,9 @@ launch profile (edit the env vars of "Pick day/part" to choose day/part for F5 d
 dotnet test --solution AdventOfCode2026.slnx
 ```
 Days 01-12 start as failing stubs on purpose.
+
+## Coverage
+`tests\AdventOfCode2026.Tests\coverage.runsettings` limits Visual Studio code coverage to `AdventOfCode2026.Days`.
+Scaffolding, referenced libraries, and generated code are excluded. The test project selects this file
+automatically unless another runsettings file is selected manually under Test > Configure Run Settings.
+Rerun coverage to apply the filter; existing reports are unchanged.

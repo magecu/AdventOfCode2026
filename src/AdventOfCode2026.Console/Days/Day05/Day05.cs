@@ -19,8 +19,7 @@ public class Day05 : IDay
     private static string Calculate(string input, string operation)
     {
         string output = input;
-        if (string.IsNullOrEmpty(operation)) return output;
-        else if (operation.StartsWith("*")) output = Multiply(input, operation);
+        if (operation.StartsWith("*")) output = Multiply(input, operation);
         else if (operation.StartsWith("/")) output = Divide(input, operation);
         else if (operation.Contains("->")) output = output.Replace(operation.Split("->")[0], operation.Split("->")[1]);
         else if (operation.Contains("oct")) output = Convert.ToString(int.Parse(output), 8);
