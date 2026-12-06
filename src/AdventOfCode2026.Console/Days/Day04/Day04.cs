@@ -7,17 +7,17 @@ public class Day04 : IDay
 {
     private const string ValidColors = "roygbv";
 
-    public static long MinBarcode(string input)
+    public static int MinBarcode(string input)
     {
         var colors = input.ToCharArray().ToHashSet();
         colors.Remove('?');
         if (colors.Count <= 1)
             return 1;
-        long result = SearchMinBlock(input, colors, colors.Count);
+        int result = SearchMinBlock(input, colors, colors.Count);
         return result;
     }
 
-    private static long SearchMinBlock(string input, HashSet<char> colors, int count)
+    private static int SearchMinBlock(string input, HashSet<char> colors, int count)
     {
         if (count == input.Length)
             return count;
@@ -56,15 +56,15 @@ public class Day04 : IDay
 
     public string Part1(string input){
         var lines = input.Lines().ToList();
-        long cost = 0;
+        int cost = 0;
         lines.ForEach(line => cost += MinBarcode(line));
         return cost.ToString();
     }
 
     public string Part2(string input) {
         var lines = input.Lines();
-        string longString=string.Join(null, lines);
-        long cost = MinBarcode(longString);
+        string intString=string.Join(null, lines);
+        int cost = MinBarcode(intString);
         return cost.ToString();
 
     }

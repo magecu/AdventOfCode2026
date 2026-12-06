@@ -23,11 +23,11 @@ public class Day00 : IDay
     /// <summary>Solves part 1: the sum of all (possibly negative) integers found in <paramref name="input"/>.</summary>
     /// <param name="input">Raw puzzle text; here one number per line.</param>
     /// <returns>The answer as text.</returns>
-    /// <remarks><c>Longs()</c> is a parsing helper (see <see cref="ParsingExtensions"/>) that extracts every integer via regex.</remarks>
-    public string Part1(string input) => input.Longs().Sum().ToString();
+    /// <remarks><c>ints()</c> is a parsing helper (see <see cref="ParsingExtensions"/>) that extracts every integer via regex.</remarks>
+    public string Part1(string input) => input.ints().Sum().ToString();
 
     /// <summary>Solves part 2: the sum of the squares of all integers in <paramref name="input"/>.</summary>
     /// <param name="input">Raw puzzle text; here one number per line.</param>
     /// <returns>The answer as text.</returns>
-    public string Part2(string input) => input.Longs().Sum(n => n * n).ToString();
+    public string Part2(string input) => input.ints().Sum(n => n * n).ToString();
 }

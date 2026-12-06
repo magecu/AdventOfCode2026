@@ -10,7 +10,7 @@ public class Day03 : IDay
     const char Tree = '#';
     public string Part1(string input) {
         string[] lines = input.Lines();
-        long squares = 0;
+        int squares = 0;
         for (int row = 0; row < lines.Length-1; row++)
         {
             for (int column = 0; column < lines[row].Length-1; column++)
@@ -24,7 +24,7 @@ public class Day03 : IDay
         return squares.ToString();
     }
 
-    public static long GetSquares(string[] lines, int row, int column)
+    public static int GetSquares(string[] lines, int row, int column)
     {
         
         if (!new GridPosition(row, column).IsTree(lines))
@@ -52,7 +52,7 @@ public class Day03 : IDay
 
     public string Part2(string input) {
         string[] lines = input.Lines();
-        long squares = 0;
+        int squares = 0;
         for (int row = 0; row < lines.Length - 1; row++)
         {
             for (int column = 0; column < lines[row].Length - 1; column++)
@@ -66,7 +66,7 @@ public class Day03 : IDay
         return squares.ToString();
     }
 
-    public static long GetRotatedSquares(string[] lines, int row, int column)
+    public static int GetRotatedSquares(string[] lines, int row, int column)
     {
         if (!new GridPosition(row, column).IsTree(lines))
         {

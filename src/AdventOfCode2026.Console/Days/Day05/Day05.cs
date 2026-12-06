@@ -23,7 +23,7 @@ public class Day05 : IDay
         else if (operation.StartsWith("*")) output = Multiply(input, operation);
         else if (operation.StartsWith("/")) output = Divide(input, operation);
         else if (operation.Contains("->")) output = output.Replace(operation.Split("->")[0], operation.Split("->")[1]);
-        else if (operation.Contains("oct")) output = Convert.ToString(long.Parse(output), 8);
+        else if (operation.Contains("oct")) output = Convert.ToString(int.Parse(output), 8);
         else if (operation.Contains("bksp")) output = BackSpace(output);
         else output = Append(output, operation);
         return output.Length > 4 ? input : output;
@@ -36,15 +36,15 @@ public class Day05 : IDay
 
     private static string Multiply(string input, string operation)
     {
-        var multiplier = long.Parse(operation.Remove(0, 1));
-        var value = long.Parse(input);
+        var multiplier = int.Parse(operation.Remove(0, 1));
+        var value = int.Parse(input);
         var result = value * multiplier;
         return result.ToString();
     }
     private static string Divide(string input, string operation)
     {
-        var multiplier = long.Parse(operation.Remove(0, 1));
-        var value = long.Parse(input);
+        var multiplier = int.Parse(operation.Remove(0, 1));
+        var value = int.Parse(input);
         var result = value / multiplier;
         return result.ToString();
     }
@@ -60,7 +60,7 @@ public class Day05 : IDay
         string output = "0";
         HashSet<string> formulas = PreparePermutations(input.Split(" ").ToList());
         var results = formulas.Select(formula => CalculateFormula(output, formula)).ToHashSet();
-        return results.Select(p => long.Parse(p)).Sum().ToString();
+        return results.Select(p => int.Parse(p)).Sum().ToString();
     }
 
     private HashSet<string> PreparePermutations(List<string> operators)
@@ -96,7 +96,7 @@ public class Day05 : IDay
     public string Part2(string input)
     {
         HashSet<string> results = BuildResults(input.Split(" ").ToList());
-        return results.Select(p => long.Parse(p)).Sum().ToString();
+        return results.Select(p => int.Parse(p)).Sum().ToString();
     }
 
     private HashSet<string> BuildResults(List<string> operators)

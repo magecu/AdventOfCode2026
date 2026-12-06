@@ -13,7 +13,7 @@ public static class ParsingExtensions
 
     public static int[] Ints(this string input) => input.Numbers(int.Parse);
 
-    public static long[] Longs(this string input) => input.Numbers(long.Parse);
+    public static int[] ints(this string input) => input.Numbers(int.Parse);
 
     private static T[] Numbers<T>(this string input, Func<string, T> parse) =>
         System.Text.RegularExpressions.Regex.Matches(input, @"-?\d+").Select(m => parse(m.Value)).ToArray();

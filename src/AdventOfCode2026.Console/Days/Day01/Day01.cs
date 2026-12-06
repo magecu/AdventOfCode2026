@@ -8,7 +8,7 @@ public class Day01 : IDay
 
     private static string MultTop3(string input)
     {
-        string grouped=input.Lines().Select(line=>long.Parse(line)).GroupBy(num=>num).ToDictionary(g=>g.Key, g=>g.Count()).OrderByDescending(d=>d.Value).Take(3).Select(d=>d.Key).Aggregate(1L,(a,b)=>a*b).ToString();
+        string grouped=input.Lines().Select(line=>int.Parse(line)).GroupBy(num=>num).ToDictionary(g=>g.Key, g=>g.Count()).OrderByDescending(d=>d.Value).Take(3).Select(d=>d.Key).Aggregate(1L,(a,b)=>a*b).ToString();
         return grouped;        
     }
 
@@ -16,7 +16,7 @@ public class Day01 : IDay
 
     private static string MultLast3(string input)
     {
-        string grouped = input.Lines().Select(line => long.Parse(line)).GroupBy(num => num).ToDictionary(g => g.Key, g => g.Count()).OrderBy(d => d.Value).Take(3).Select(d => d.Key).Aggregate(1L, (a, b) => a * b).ToString();
+        string grouped = input.Lines().Select(line => int.Parse(line)).GroupBy(num => num).ToDictionary(g => g.Key, g => g.Count()).OrderBy(d => d.Value).Take(3).Select(d => d.Key).Aggregate(1L, (a, b) => a * b).ToString();
         return grouped;
     }
 }

@@ -41,7 +41,7 @@ public class Day02 : IDay
     public string Part1(string input)
     {
         var distances = CalculateDistances();
-        long totalDistance = 0;
+        int totalDistance = 0;
         var extendedInput = 'r' + input;
         for (int i = 0; i < extendedInput.Length - 1; i++)
         {
@@ -76,7 +76,7 @@ public class Day02 : IDay
         var counts = LetterCount(input);
         int count = 0;
         char currentColor = 'r';
-        long totalDistance = 0;
+        int totalDistance = 0;
         StringBuilder sb = new StringBuilder();
         while (counts.Count > 0)
         {
