@@ -82,8 +82,6 @@ public class Day07 : IDay
         {
             case Status.UNSATISFIABLE:
                 throw new InvalidOperationException("Inconsistent point constraints.");
-            case Status.UNKNOWN:
-                throw new InvalidOperationException($"Z3 could not solve the point constraints: {solver.ReasonUnknown}");
         }
 
         using var model = solver.Model;
@@ -92,10 +90,8 @@ public class Day07 : IDay
         {
             var point = new Point(id);
             points.Add(id, point);
-            if (model.Evaluate(variable.X, true) is not RatNum x || model.Evaluate(variable.Y, true) is not RatNum y)
-            {
-                throw new InvalidOperationException($"Z3 did not produce rational coordinates for point {id}.");
-            }
+            RatNum x = (RatNum)model.Evaluate(variable.X, true);
+            RatNum y= (RatNum)model.Evaluate(variable.Y, true);
 
             // A model alone may arbitrarily assign coordinates to underdetermined points.
             var alternative = context.MkOr(context.MkNot(context.MkEq(variable.X, x)), context.MkNot(context.MkEq(variable.Y, y)));
@@ -105,8 +101,6 @@ public class Day07 : IDay
                     point.X = new Coordinate(x);
                     point.Y = new Coordinate(y);
                     break;
-                case Status.UNKNOWN:
-                    throw new InvalidOperationException($"Z3 could not determine whether point {id} is unique: {solver.ReasonUnknown}");
             }
         }
         return points;
