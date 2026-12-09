@@ -207,49 +207,20 @@ public class Day09 : IDay
         return nodes;
     }
 
-    public static Point GetSize(Dictionary<Point, Node> nodes)
-    {
-        return new Point(nodes.Values.Max(n => n.Position.X), nodes.Values.Max(n => n.Position.Y));
-    }
+    public static Point GetSize(Dictionary<Point, Node> nodes) => new Point(nodes.Values.Max(n => n.Position.X), nodes.Values.Max(n => n.Position.Y));
 
     public string Part1(string input) => CalcBoardTime(FillTrivialNodes(PopulateNodes(input))).ToString();
 
-    public string Part2(string input)
-    {
-        text = input;
-        int stackSize = 800 * 1024 * 1024;
-        Thread bigStackThread = new Thread(RunDeepRecursion, stackSize);
-        bigStackThread.Start();
-        bigStackThread.Join();
-        return text;
-    }
-
-
-    string text;
-
-    private void RunDeepRecursion()
-    {
-        text = CalcBoardTime(FillMissing(FillTrivialNodes(PopulateNodes(text)))).ToString();
-    }
+    public string Part2(string input) => CalcBoardTime(FillMissing(FillTrivialNodes(PopulateNodes(input)))).ToString();
 
     private Dictionary<Point, Node> FillMissing(Dictionary<Point, Node> nodes)
     {
         Point size = GetSize(nodes);
         (var nodesByColor, var colorsByNode) = ColorNodes(nodes, size);
-
-        //WriteBoardToConsole(nodes, size);
-        //WriteColorsBoardToConsole(colorsByNode, size);
-
         Dictionary<int, Dictionary<Point, Node>> voids = GroupVoids(nodes);
         Dictionary<int, List<Dictionary<Point, Node>>> validcons = [];
-        foreach (var v in voids)
-        {
-            validcons[v.Key] = CalculateValidConfigurations(v.Value, v.Value.Count(n => n.Value.NodeType == '.'), 0);
-        }
-
-        (nodesByColor, colorsByNode) = FillMissingVoids(nodes, nodesByColor, colorsByNode, validcons, voids,0);
-        //WriteBoardToConsole(nodes, size);
-        //WriteColorsBoardToConsole(colorsByNode, size);
+        foreach (var v in voids) validcons[v.Key] = CalculateValidConfigurations(v.Value, v.Value.Count(n => n.Value.NodeType == '.'), 0);
+        (nodesByColor, colorsByNode) = FillMissingVoids(nodes, nodesByColor, colorsByNode, validcons, voids, 0);
         return nodes;
 
     }
@@ -266,10 +237,10 @@ public class Day09 : IDay
             {
                 nodes[node.Position].NodeType = node.NodeType;
             }
-            foreach (var position in voids[voidId].Values.Where(n=>n.NodeType=='.').Select(n=>n.Position))
+            foreach (var position in voids[voidId].Values.Where(n => n.NodeType == '.').Select(n => n.Position))
             {
                 var color = nodes[position].CalcColor(nodes, nextNBC, nextCBN);
-                if (nextNBC[0].Count==0)
+                if (nextNBC[0].Count == 0)
                 {
                     return (nextNBC, nextCBN);
                 }
@@ -280,9 +251,9 @@ public class Day09 : IDay
                 }
             }
             if (invalidColor) continue;
-            (var retNBC, var retCBN) = FillMissingVoids(nodes, nextNBC, nextCBN, validcons, voids,voidId + 1);
+            (var retNBC, var retCBN) = FillMissingVoids(nodes, nextNBC, nextCBN, validcons, voids, voidId + 1);
             if (retCBN == null) continue;
-            return (retNBC, retCBN) ;
+            return (retNBC, retCBN);
         }
         return (null, null);
     }
@@ -347,105 +318,6 @@ public class Day09 : IDay
             {
                 BuildVoid(nodes[next], nodes, dots, voidNodes);
             }
-        }
-    }
-
-    private Dictionary<Point, Node> FillMissingOld(Dictionary<Point, Node> nodes)
-    {
-        Point size = GetSize(nodes);
-        (var nodesByColor, var colorsByNode) = ColorNodes(nodes, size);
-
-        WriteBoardToConsole(nodes, size);
-        WriteColorsBoardToConsole(colorsByNode, size);
-
-        (nodesByColor, colorsByNode) = FillMissing(nodes, nodesByColor, colorsByNode, new Point(1, 0), new Point(0, 0), true);
-        WriteBoardToConsole(nodes, size);
-        WriteColorsBoardToConsole(colorsByNode, size);
-        return nodes;
-
-    }
-    private (Dictionary<int, HashSet<Node>>?, Dictionary<Node, int>?) FillMissing(Dictionary<Point, Node> nodes, Dictionary<int, HashSet<Node>> nodesByColor, Dictionary<Node, int> colorsByNode, Point start, Point previous, bool isStart)
-    {
-        if (nodes[start].NodeType == '.')
-        {
-            // Console.WriteLine($"Filling missing from {start}");
-            // WriteBoardToConsole(nodes, GetSize(nodes));
-
-            HashSet<char> validTypes = nodes[start].ValidTypes(nodes);
-            foreach (var type in validTypes)
-            {
-                Dictionary<int, HashSet<Node>> nextNBC = nodesByColor.ToDictionary(kvp => kvp.Key, kvp => new HashSet<Node>(kvp.Value));
-                Dictionary<Node, int> nextCBN = new Dictionary<Node, int>(colorsByNode);
-                nodes[start].NodeType = type;
-                var color = nodes[start].CalcColor(nodes, nextNBC, nextCBN);
-                if (nextNBC[0].Count == 0)
-                {
-                    return (nextNBC, nextCBN);
-                }
-                else if (color == -1)
-                {
-                    nodes[start].NodeType = '.';
-                    return (null, null);
-                }
-                (var retNBC, var retCBN) = FillMissing(nodes, nextNBC, nextCBN, start, previous, false);
-                if (retNBC is null)
-                {
-                    continue;
-                }
-                return (retNBC, retCBN);
-            }
-            nodes[start].NodeType = '.';
-            return (null, null);
-        }
-        var connections = TypeForceConnects[nodes[start].NodeType].ToList();
-        foreach (var direction in connections)
-        {
-            Point next = direction switch
-            {
-                Directions.Up => new Point(start.X, start.Y - 1),
-                Directions.Down => new Point(start.X, start.Y + 1),
-                Directions.Left => new Point(start.X - 1, start.Y),
-                Directions.Right => new Point(start.X + 1, start.Y),
-                _ => throw new NotImplementedException(),
-            };
-            if (next.Equals(previous))
-            {
-                continue;
-            }
-            //Console.WriteLine($"Move from {nodes[start].NodeType} to {nodes[next].NodeType}");
-            return FillMissing(nodes, nodesByColor, colorsByNode, next, start, false);
-        }
-        return (null, null);
-    }
-
-    private void WriteColorsBoardToConsole(Dictionary<Node, int> nodes, Point size)
-    {
-        var nodesByPosition = nodes.Keys.ToDictionary(node => node.Position);
-        var width = nodes.Values.Max().ToString().Length;
-        var blank = new string(' ', width);
-        for (var y = 0; y <= size.Y; y++)
-        {
-            for (var x = 0; x <= size.X; x++)
-            {
-                var node = nodesByPosition[new Point(x, y)];
-                var color = node.NodeType is '#' or '.'
-                    ? blank
-                    : nodes[node].ToString($"D{width}");
-                Console.Write($"[{color}]");
-            }
-            Console.WriteLine();
-        }
-    }
-
-    private void WriteBoardToConsole(Dictionary<Point, Node> nodes, Point size)
-    {
-        for (var y = 0; y <= size.Y; y++)
-        {
-            for (var x = 0; x <= size.X; x++)
-            {
-                Console.Write(nodes[new Point(x, y)].NodeType);
-            }
-            Console.WriteLine();
         }
     }
 
