@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Drawing;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace AdventOfCode2026.Days;
 
@@ -123,7 +124,7 @@ public class Day09 : IDay
                 nodesByColor[ColorByNode[this]] = new HashSet<Node> { this };
                 nodesByColor[0].Remove(this);
             }
-            else if (neighbourColors[0] == neighbourColors[1] && nodesByColor[0].Count>1)
+            else if (neighbourColors[0] == neighbourColors[1] && nodesByColor[0].Count > 1)
             {
                 return -1;
             }
@@ -139,8 +140,8 @@ public class Day09 : IDay
                 nodesByColor[ColorByNode[this]].Add(this);
                 var maxColor = neighbourColors.Where(c => c > 0).Max();
                 if (maxColor != ColorByNode[this])
-                {                    
-                    ColorByNode.Where(kvp => kvp.Value == maxColor).ToList().ForEach(kvp =>  ColorByNode[kvp.Key] = ColorByNode[this]);
+                {
+                    ColorByNode.Where(kvp => kvp.Value == maxColor).ToList().ForEach(kvp => ColorByNode[kvp.Key] = ColorByNode[this]);
                     nodesByColor.Remove(maxColor);
                 }
                 nodesByColor[0].Remove(this);
@@ -226,7 +227,130 @@ public class Day09 : IDay
 
     string text;
 
+    private void RunDeepRecursion()
+    {
+        text = CalcBoardTime(FillMissing(FillTrivialNodes(PopulateNodes(text)))).ToString();
+    }
+
     private Dictionary<Point, Node> FillMissing(Dictionary<Point, Node> nodes)
+    {
+        Point size = GetSize(nodes);
+        (var nodesByColor, var colorsByNode) = ColorNodes(nodes, size);
+
+        //WriteBoardToConsole(nodes, size);
+        //WriteColorsBoardToConsole(colorsByNode, size);
+
+        Dictionary<int, Dictionary<Point, Node>> voids = GroupVoids(nodes);
+        Dictionary<int, List<Dictionary<Point, Node>>> validcons = [];
+        foreach (var v in voids)
+        {
+            validcons[v.Key] = CalculateValidConfigurations(v.Value, v.Value.Count(n => n.Value.NodeType == '.'), 0);
+        }
+
+        (nodesByColor, colorsByNode) = FillMissingVoids(nodes, nodesByColor, colorsByNode, validcons, voids,0);
+        //WriteBoardToConsole(nodes, size);
+        //WriteColorsBoardToConsole(colorsByNode, size);
+        return nodes;
+
+    }
+
+    private (Dictionary<int, HashSet<Node>>? nodesByColor, Dictionary<Node, int>? colorsByNode) FillMissingVoids(Dictionary<Point, Node> nodes, Dictionary<int, HashSet<Node>> nodesByColor, Dictionary<Node, int> colorsByNode, Dictionary<int, List<Dictionary<Point, Node>>> validcons, Dictionary<int, Dictionary<Point, Node>> voids, int voidId)
+    {
+
+        foreach (var conf in validcons[voidId])
+        {
+            bool invalidColor = false;
+            Dictionary<int, HashSet<Node>> nextNBC = nodesByColor.ToDictionary(kvp => kvp.Key, kvp => new HashSet<Node>(kvp.Value));
+            Dictionary<Node, int> nextCBN = new Dictionary<Node, int>(colorsByNode);
+            foreach (var node in conf.Values)
+            {
+                nodes[node.Position].NodeType = node.NodeType;
+            }
+            foreach (var position in voids[voidId].Values.Where(n=>n.NodeType=='.').Select(n=>n.Position))
+            {
+                var color = nodes[position].CalcColor(nodes, nextNBC, nextCBN);
+                if (nextNBC[0].Count==0)
+                {
+                    return (nextNBC, nextCBN);
+                }
+                if (color == -1)
+                {
+                    invalidColor = true;
+                    break;
+                }
+            }
+            if (invalidColor) continue;
+            (var retNBC, var retCBN) = FillMissingVoids(nodes, nextNBC, nextCBN, validcons, voids,voidId + 1);
+            if (retCBN == null) continue;
+            return (retNBC, retCBN) ;
+        }
+        return (null, null);
+    }
+
+    private List<Dictionary<Point, Node>> CalculateValidConfigurations(Dictionary<Point, Node> nodes, int dotCount, int paintedNodes)
+    {
+        List<Dictionary<Point, Node>> validcons = [];
+        var node = nodes.Values.FirstOrDefault(n => { int vtcount = n.ValidTypes(nodes).Count; return n.NodeType == '.' && vtcount > 0 && vtcount < 4; });
+        if (node == null && paintedNodes == dotCount)
+        {
+            return [nodes];
+        }
+        if (node == null)
+        {
+            return [];
+        }
+        foreach (var nodeType in node.ValidTypes(nodes))
+        {
+            var newNodes = DuplicateNodesDict(nodes);
+            newNodes[node.Position].NodeType = nodeType;
+            var vc = CalculateValidConfigurations(newNodes, dotCount, paintedNodes + 1);
+            if (vc != null) validcons.AddRange(vc);
+        }
+        return validcons;
+    }
+
+    private Dictionary<Point, Node> DuplicateNodesDict(Dictionary<Point, Node> nodes)
+    {
+        return nodes.ToDictionary(kvp => kvp.Key, kvp => new Node(kvp.Value.Position, kvp.Value.NodeType));
+    }
+
+    private Dictionary<int, Dictionary<Point, Node>> GroupVoids(Dictionary<Point, Node> nodes)
+    {
+        Dictionary<int, Dictionary<Point, Node>> voids = [];
+        var dots = nodes.Values.Where(n => n.NodeType == '.').ToHashSet();
+        while (dots.Count > 0)
+        {
+            var node = dots.First();
+            voids[voids.Count] = [];
+            BuildVoid(node, nodes, dots, voids[voids.Count - 1]);
+        }
+        return voids;
+    }
+
+    private void BuildVoid(Node node, Dictionary<Point, Node> nodes, HashSet<Node> dots, Dictionary<Point, Node> voidNodes)
+    {
+        if (voidNodes.ContainsKey(node.Position)) return;
+        voidNodes[node.Position] = new Node(node.Position, node.NodeType);
+        if (node.NodeType != '.') return;
+        dots.Remove(node);
+        foreach (var direction in Enum.GetValues<Directions>())
+        {
+            Point next = direction switch
+            {
+                Directions.Up => new Point(node.Position.X, node.Position.Y - 1),
+                Directions.Down => new Point(node.Position.X, node.Position.Y + 1),
+                Directions.Left => new Point(node.Position.X - 1, node.Position.Y),
+                Directions.Right => new Point(node.Position.X + 1, node.Position.Y),
+                _ => throw new NotImplementedException(),
+            };
+            if (nodes.ContainsKey(next) && !voidNodes.ContainsKey(next))
+            {
+                BuildVoid(nodes[next], nodes, dots, voidNodes);
+            }
+        }
+    }
+
+    private Dictionary<Point, Node> FillMissingOld(Dictionary<Point, Node> nodes)
     {
         Point size = GetSize(nodes);
         (var nodesByColor, var colorsByNode) = ColorNodes(nodes, size);
@@ -240,27 +364,23 @@ public class Day09 : IDay
         return nodes;
 
     }
-    private void RunDeepRecursion()
-    {
-        text=CalcBoardTime(FillMissing(FillTrivialNodes(PopulateNodes(text)))).ToString();
-    }
     private (Dictionary<int, HashSet<Node>>?, Dictionary<Node, int>?) FillMissing(Dictionary<Point, Node> nodes, Dictionary<int, HashSet<Node>> nodesByColor, Dictionary<Node, int> colorsByNode, Point start, Point previous, bool isStart)
     {
         if (nodes[start].NodeType == '.')
         {
-           // Console.WriteLine($"Filling missing from {start}");
-           // WriteBoardToConsole(nodes, GetSize(nodes));
+            // Console.WriteLine($"Filling missing from {start}");
+            // WriteBoardToConsole(nodes, GetSize(nodes));
 
             HashSet<char> validTypes = nodes[start].ValidTypes(nodes);
             foreach (var type in validTypes)
             {
-                Dictionary<int, HashSet<Node>> nextNBC = nodesByColor.ToDictionary(kvp=>kvp.Key, kvp=>new HashSet<Node>(kvp.Value));
+                Dictionary<int, HashSet<Node>> nextNBC = nodesByColor.ToDictionary(kvp => kvp.Key, kvp => new HashSet<Node>(kvp.Value));
                 Dictionary<Node, int> nextCBN = new Dictionary<Node, int>(colorsByNode);
                 nodes[start].NodeType = type;
                 var color = nodes[start].CalcColor(nodes, nextNBC, nextCBN);
-                if (nextNBC[0].Count==0)
+                if (nextNBC[0].Count == 0)
                 {
-                        return (nextNBC, nextCBN);
+                    return (nextNBC, nextCBN);
                 }
                 else if (color == -1)
                 {
