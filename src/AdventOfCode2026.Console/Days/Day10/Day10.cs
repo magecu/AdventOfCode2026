@@ -112,65 +112,98 @@ public class Day10 : IDay
                 BuildRobotDomain(nextNode);
             }
         }
-        public HashSet<Node> ShortestPathFromRobotToStation(int RobotId)
+        public string ShortestPathFromRobotToStation(int RobotId)
         {
-            if (!Robots.ContainsKey(RobotId) || !Stations.ContainsKey(RobotId))
+            var distances = DistancesToStation(RobotId);
+            var current = Robots[RobotId];
+            var path = new List<char>(distances[current]);
+            while (distances[current] > 0)
             {
-                return new HashSet<Node>();
-            }
-            var startNode = Robots[RobotId];
-            var targetNode = Stations[RobotId];
-            Queue<Node> queue = new Queue<Node>();
-            Dictionary<Node, Node> cameFrom = new Dictionary<Node, Node>();
-            HashSet<Node> visited = new HashSet<Node>();
-            queue.Enqueue(startNode);
-            visited.Add(startNode);
-            while (queue.Count > 0)
-            {
-                var current = queue.Dequeue();
-                if (current == targetNode)
+                foreach (var (direction, offset) in Directions)
                 {
-                    break;
-                }
-                foreach (var neighbor in current.Neighbours)
-                {
-                    if (!visited.Contains(neighbor))
+                    var nextPosition = new Point(current.X + offset.X, current.Y + offset.Y);
+                    if (NodesByPosition.TryGetValue(nextPosition, out var neighbor)
+                        && distances.TryGetValue(neighbor, out var distance)
+                        && distance == distances[current] - 1)
                     {
-                        visited.Add(neighbor);
-                        queue.Enqueue(neighbor);
-                        cameFrom[neighbor] = current;
+                        path.Add(direction);
+                        current = neighbor;
+                        break;
                     }
                 }
             }
-            HashSet<Node> path = new HashSet<Node>();
-            var node = targetNode;
-            while (node != null && cameFrom.ContainsKey(node))
+            return new string(path.ToArray());
+        }
+
+        private Dictionary<Node, int> DistancesToStation(int robotId)
+        {
+            if (!Robots.TryGetValue(robotId, out var startNode))
             {
-                path.Add(node);
-                node = cameFrom[node];
+                throw new ArgumentOutOfRangeException("RobotId", robotId, "Robot does not exist.");
             }
-            //path.Add(startNode); // Include the start node in the path
-            return path;
+            if (!Stations.TryGetValue(robotId, out var targetNode))
+            {
+                throw new InvalidOperationException($"Robot {robotId} has no reachable station.");
+            }
+
+            var distances = new Dictionary<Node, int> { [targetNode] = 0 };
+            var queue = new Queue<Node>();
+            queue.Enqueue(targetNode);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var offset in Directions.Values)
+                {
+                    var nextPosition = new Point(current.X + offset.X, current.Y + offset.Y);
+                    if (NodesByPosition.TryGetValue(nextPosition, out var neighbor)
+                        && RobotDomains[robotId].Contains(neighbor)
+                        && distances.TryAdd(neighbor, distances[current] + 1))
+                    {
+                        queue.Enqueue(neighbor);
+                    }
+                }
+            }
+
+            if (!distances.ContainsKey(startNode))
+            {
+                throw new InvalidOperationException($"Robot {robotId} has no reachable station.");
+            }
+            return distances;
         }
         public string ShortestBroadcastPath()
         {
             var robotIds = Robots.Keys.OrderBy(id => id).ToArray();
             var startPositions = robotIds.Select(id => Robots[id]).ToArray();
-            var targets = robotIds.Select(id => Stations.TryGetValue(id, out var station)
-                ? station
-                : throw new InvalidOperationException($"Robot {id} has no reachable station.")).ToArray();
+            var distances = robotIds.Select(DistancesToStation).ToArray();
+            var targets = robotIds.Select(id => Stations[id]).ToArray();
 
             string StateKey(Node[] positions) => string.Join(';', positions.Select(node => $"{node.X},{node.Y}"));
 
-            var startKey = StateKey(startPositions);
-            var queue = new Queue<(Node[] Positions, string Key)>();
-            var visited = new HashSet<string> { startKey };
-            var cameFrom = new Dictionary<string, (string Previous, char Direction)>();
-            queue.Enqueue((startPositions, startKey));
-
-            while (queue.Count > 0)
+            int RemainingMoves(Node[] positions)
             {
-                var (positions, key) = queue.Dequeue();
+                int remaining = 0;
+                for (int i = 0; i < positions.Length; i++)
+                {
+                    // Robots move together, so the maximum distance is an admissible lower bound.
+                    remaining = Math.Max(remaining, distances[i][positions[i]]);
+                }
+                return remaining;
+            }
+
+            var startKey = StateKey(startPositions);
+            var queue = new PriorityQueue<(Node[] Positions, string Key, int Cost), (int Estimate, long Order)>();
+            var costs = new Dictionary<string, int> { [startKey] = 0 };
+            var cameFrom = new Dictionary<string, (string Previous, char Direction)>();
+            long order = 0;
+            queue.Enqueue((startPositions, startKey, 0), (RemainingMoves(startPositions), order++));
+
+            while (queue.TryDequeue(out var state, out _))
+            {
+                var (positions, key, cost) = state;
+                if (cost != costs[key])
+                {
+                    continue;
+                }
                 if (positions.SequenceEqual(targets))
                 {
                     var path = new List<char>();
@@ -190,10 +223,6 @@ public class Day10 : IDay
                     {
                         var current = positions[i];
                         nextPositions[i] = current;
-                        if (current == targets[i])
-                        {
-                            continue;
-                        }
 
                         var nextPosition = new Point(current.X + offset.X, current.Y + offset.Y);
                         if (NodesByPosition.TryGetValue(nextPosition, out var nextNode)
@@ -204,10 +233,13 @@ public class Day10 : IDay
                     }
 
                     var nextKey = StateKey(nextPositions);
-                    if (visited.Add(nextKey))
+                    int nextCost = cost + 1;
+                    if (!costs.TryGetValue(nextKey, out var previousCost) || nextCost < previousCost)
                     {
+                        costs[nextKey] = nextCost;
                         cameFrom[nextKey] = (key, direction);
-                        queue.Enqueue((nextPositions, nextKey));
+                        queue.Enqueue((nextPositions, nextKey, nextCost),
+                            (nextCost + RemainingMoves(nextPositions), order++));
                     }
                 }
             }
@@ -227,7 +259,7 @@ public class Day10 : IDay
             foreach (var robotId in mazeObj.Robots.Keys)
             {
                 var path = mazeObj.ShortestPathFromRobotToStation(robotId);
-                mazeInstructions += path.Count;
+                mazeInstructions += path.Length;
             }
             totalInstructions *= mazeInstructions;
         }
