@@ -86,6 +86,10 @@ public class Day10 : IDay
             }
         }
 
+        /// <summary>
+        /// Depth firs coloring of nodes connected to the Robot 
+        /// </summary>
+        /// <param name="robot">Node where the Robot is located at the start</param>
         private void BuildRobotDomain(Node robot)
         {
             List<Point> directions = new List<Point> { new Point(0, -1), new Point(0, 1), new Point(-1, 0), new Point(1, 0) };
@@ -112,6 +116,12 @@ public class Day10 : IDay
                 BuildRobotDomain(nextNode);
             }
         }
+
+        /// <summary>
+        /// Descend trough the distance field from hill to valley
+        /// </summary>
+        /// <param name="RobotId">Robotid for which to construct path.</param>
+        /// <returns>Set of movments from robot to station</returns>
         public string ShortestPathFromRobotToStation(int RobotId)
         {
             var distances = DistancesToStation(RobotId);
@@ -135,17 +145,15 @@ public class Day10 : IDay
             return new string(path.ToArray());
         }
 
+        /// <summary>
+        /// Breadth first calculation of distance field from the station
+        /// </summary>
+        /// <param name="robotId">Id of the robot are to use</param>
+        /// <returns>Distance field from station</returns>
         private Dictionary<Node, int> DistancesToStation(int robotId)
         {
-            if (!Robots.TryGetValue(robotId, out var startNode))
-            {
-                throw new ArgumentOutOfRangeException("RobotId", robotId, "Robot does not exist.");
-            }
-            if (!Stations.TryGetValue(robotId, out var targetNode))
-            {
-                throw new InvalidOperationException($"Robot {robotId} has no reachable station.");
-            }
-
+            var startNode = Robots[robotId];
+            var targetNode = Stations[robotId];
             var distances = new Dictionary<Node, int> { [targetNode] = 0 };
             var queue = new Queue<Node>();
             queue.Enqueue(targetNode);

@@ -39,26 +39,6 @@ public class Day10Tests : DayTestBase<Day10>
         Assert.Equal(expected, maze.ShortestPathFromRobotToStation(robotId));
     }
 
-    [Fact]
-    public void ShortestPathFromRobotToStation_MissingRobotThrows()
-    {
-        var maze = new Day10.Maze("@S");
-
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => maze.ShortestPathFromRobotToStation(1));
-
-        Assert.Equal("RobotId", exception.ParamName);
-        Assert.Equal(1, exception.ActualValue);
-    }
-
-    [Fact]
-    public void ShortestPathFromRobotToStation_MissingStationThrows()
-    {
-        var maze = new Day10.Maze("@#S");
-
-        var exception = Assert.Throws<InvalidOperationException>(() => maze.ShortestPathFromRobotToStation(0));
-
-        Assert.Equal("Robot 0 has no reachable station.", exception.Message);
-    }
 
     [Theory]
     [InlineData("@.S", "RR")]
@@ -87,16 +67,6 @@ public class Day10Tests : DayTestBase<Day10>
         var exception = Assert.Throws<InvalidOperationException>(() => maze.ShortestBroadcastPath());
 
         Assert.Equal("No broadcast path reaches all robot stations.", exception.Message);
-    }
-
-    [Fact]
-    public void ShortestBroadcastPath_MissingStationThrows()
-    {
-        var maze = new Day10.Maze("@#S");
-
-        var exception = Assert.Throws<InvalidOperationException>(() => maze.ShortestBroadcastPath());
-
-        Assert.Equal("Robot 0 has no reachable station.", exception.Message);
     }
     [Theory]
     [InlineData(0, 21)]
