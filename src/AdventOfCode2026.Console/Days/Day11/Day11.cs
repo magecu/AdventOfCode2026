@@ -19,7 +19,7 @@ public class Day11 : IDay
         public long Count => Max - Min + 1;
         public void Merge(Region other)
         {
-            if (other.Min > this.Max || other.Max < this.Min)
+            if (other.Min-1 > this.Max || other.Max+1 < this.Min)
             {
                 return;
             }
@@ -78,47 +78,52 @@ public class Day11 : IDay
 
     }
 
-    private int BackwardProgram(string input)
+    private long BackwardProgram(string input, int maxSteps=0)
     {
         var lines = input.Lines().ToList();
         lines.Reverse();
-        HashSet<Region> possibleValues = new HashSet<Region>();
-        possibleValues.Add(new Region(startValue, startValue));
-        for (int i = 0; i < lines.Count; i++)
+        HashSet<Region> possibleRanges = new HashSet<Region>();
+        possibleRanges.Add(new Region(startValue, startValue));
+        if(maxSteps<=0)
+        {
+            maxSteps = lines.Count;
+        }
+        for (int i = 0; i < maxSteps; i++)
         {
             var instruction = lines[i];
             HashSet<Region> newPossibleValues = new HashSet<Region>();
-            foreach (var value in possibleValues)
+            foreach (var value in possibleRanges)
             {
                 HashSet<Region> newValues = EvaluateExpressionReverse(value, instruction);
                 newPossibleValues.UnionWith(newValues);
             }
-            possibleValues = newPossibleValues;
-            MergeRegions(possibleValues);
+            possibleRanges = newPossibleValues;
+            MergeRegions(possibleRanges);
         }
-        return possibleValues.Count;
+        return possibleRanges.Sum(r=>r.Count);
     }
 
     private void MergeRegions(HashSet<Region> possibleValues)
     {
         var mergedRegions = new HashSet<Region>();
-        foreach (var region in possibleValues)
+        var orderedRegions = possibleValues.OrderBy(r => r.Min).ToList();
+        HashSet<Region> discarded = new HashSet<Region>();
+        var runner= orderedRegions[0]; ;
+        for ( int i = 1; i < orderedRegions.Count; i++)
         {
-            bool merged = false;
-            foreach (var existingRegion in mergedRegions)
+            var nextRegion = orderedRegions[i];
+            if (!(runner.Min - 1 > nextRegion.Max || runner.Max + 1 < nextRegion.Min))
             {
-                if (existingRegion.Min <= region.Max && existingRegion.Max >= region.Min)
-                {
-                    existingRegion.Merge(region);
-                    merged = true;
-                    break;
-                }
+                runner.Merge(nextRegion);
+                discarded.Add(nextRegion);
             }
-            if (!merged)
+            else
             {
-                mergedRegions.Add(region);
+                mergedRegions.Add(runner);
+                runner = nextRegion;
             }
         }
+        mergedRegions.Add(runner);
         possibleValues.Clear();
         possibleValues.UnionWith(mergedRegions);
     }
@@ -127,23 +132,21 @@ public class Day11 : IDay
         HashSet<Region> resultSet = new HashSet<Region>();
         long v1 = SimpleEvaluateExpressionReverse(region.Min, instruction);
         long v2 = SimpleEvaluateExpressionReverse(region.Max, instruction);
+        var nextRegion= new Region(v1, v2);
         if (!instruction.Contains(" > ") && !instruction.Contains(" < "))
         {
-            return new HashSet<Region> { new Region(v1, v2) };
+            return new HashSet<Region> { nextRegion };
         }
-        string limit = instruction.Split(' ').Last();
-        if (!instruction.Contains(" > ") && region.Contains(TryParseLong(limit)))
+        long limit = TryParseLong(instruction.Split(' ').Last());
+        if (instruction.Contains(" > "))
         {
-            var limVal = TryParseLong(limit);
-            AddLimited(resultSet, region.Min, region.Max, limVal, "<=");
-            AddLimited(resultSet, v1, v2, limVal, ">");
-
+            AddLimited(resultSet, region.Min, region.Max, limit, "<=");
+            AddLimited(resultSet, nextRegion.Min, nextRegion.Max, limit, ">");
         }
-        else if (!instruction.Contains(" < ") && region.Contains(TryParseLong(limit)))
+        else
         {
-            var limVal = TryParseLong(limit);
-            AddLimited(resultSet, region.Min, region.Max, limVal, ">=");
-            AddLimited(resultSet, v1, v2, limVal, "<");
+            AddLimited(resultSet, region.Min, region.Max, limit, ">=");
+            AddLimited(resultSet, nextRegion.Min, nextRegion.Max, limit, "<");
         }
         return resultSet;
 
@@ -190,39 +193,6 @@ public class Day11 : IDay
         return TryParseLong(subValue) - value;
     }
 
-
-    private HashSet<long> EvaluateExpressionReverse(long value, string instruction)
-    {
-        long result;
-        if (instruction.Contains(" + "))
-        {
-            var addValue = instruction.Split(" + ")[1].Split(" if ")[0];
-            result = value - TryParseLong(addValue);
-        }
-        else
-        {
-            var subValue = instruction.Split(" - ")[0].Split(" = ")[1];
-            result = TryParseLong(subValue) - value;
-        }
-        if (!instruction.Contains(" > ") && !instruction.Contains(" < "))
-        {
-            return [result];
-        }
-        if (result > long.MaxValue || result < long.MinValue)
-        {
-            throw new Exception($"Result {result} is out of range for instruction {instruction}");
-        }
-        var resultSet = new HashSet<long>();
-        if (IsValidExpression(result, instruction))
-        {
-            resultSet.Add(result);
-        }
-        if (!IsValidExpression(value, instruction))
-        {
-            resultSet.Add(value);
-        }
-        return resultSet;
-    }
 
     public string Part1(string input) => EvaluateProgram(input).ToString();
 
